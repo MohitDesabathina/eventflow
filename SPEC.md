@@ -1,0 +1,5 @@
+# EventFlow | 2026-12-29
+Synthetic orders drive a saga of inventory reservation, payment capture and dispatch. Simulated refusal or delivery failure triggers reverse compensation. Use Java 21 and Spring Boot 4 with embedded Kafka and an embedded file-backed store in Lite. Redis optional for a disposable projection. Write history, workflow state and pending Kafka publication together. Stable event IDs and one consumer receipt per effect. Check event schema version and mandatory fields. Rebuild projections without publishing new events or reissuing effects.
+
+## Self-review
+Serialize a saga transition, preserve ordering, restart with pending messages and tolerate redelivery between acknowledgement and publication marking. Detect schema drift, state divergence and partial writes. Show step sequence, compensation, failure reason, projection and replay in the browser. Verify database locking, crash recovery, idempotency, malformed inputs, metrics on a populated dataset, theme and keyboard checks, launcher restart and deterministic distribution. Local synthetic transactions only.
