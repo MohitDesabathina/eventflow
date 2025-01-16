@@ -1,0 +1,4 @@
+# Delivery and replay
+A single local orchestrator owns a file-backed H2 database. Order creation and each transition atomically enqueue the next immutable history row. The publisher sends unacknowledged rows and reads the corresponding Kafka partition offset. Consumer effects, event ID receipt, projection and next command commit together. An interrupted acknowledgement can repeat delivery. Existing receipts suppress repeated effects. Kafka is an ephemeral transport, not the recovery log.
+
+Replaying validates stored step order against the fault policy and rebuilds only the projection in one transaction. Fixed registry subjects reject field/type changes and unknown versions. A damaged pending record can block the publisher. Preserve the database and restore an offline verified backup in a separate folder. State values represent synthetic side effects. No cross-service guarantees. Windows Kafka testkit can leave locked checkpoint files after shutdown.
