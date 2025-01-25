@@ -1,0 +1,1 @@
+Synthetic orders only. Temurin GPLv2 with Classpath Exception, H2 MPL 2.0 or EPL 1.0, Spring, Maven and Apache Kafka Apache-2.0. Source package excludes dependencies. artifacts.lock records build artifacts. OSV evidence/osv.csv contains three unresolved findings for cached Commons Lang and Plexus Utils versions. Complete transitive notice review pending.
