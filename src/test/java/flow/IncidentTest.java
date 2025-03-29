@@ -1,0 +1,52 @@
+package flow;
+
+import java.util.*;
+import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.*;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+
+class IncidentTest {
+    final UUID id=UUID.randomUUID();
+    final Saga saga=new Saga(new DriverManagerDataSource(
+            "jdbc:h2:mem:"+id+";DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1"));
+
+    void start(){saga.start(new Saga.Order(id,4,Saga.Fault.DISPATCH));}
+    void step(){
+        var raw=saga.pending().getFirst();
+        assertTrue(saga.receive(raw));
+        saga.ack(Saga.decode(raw).event());
+    }
+
+    @Test void pendingAckAndCompensationPlan(){
+        start();
+        var raw=saga.pending().getFirst();
+        saga.receive(raw);
+        var before=saga.audit(id);
+        assertTrue(before.reconciled());
+        assertEquals(1,before.receipts());
+        assertEquals(0,before.acknowledged());
+        assertEquals(2,before.pending());
+        saga.ack(Saga.decode(raw).event());
+        step();step();step();
+        var failed=saga.audit(id);
+        assertEquals(List.of("REFUND","RELEASE","CANCEL"),failed.obligations());
+        assertEquals(4,failed.expected().reserved());
+        assertEquals(5000,failed.expected().paid());
+        step();
+        assertEquals(List.of("RELEASE","CANCEL"),saga.audit(id).obligations());
+        step();step();
+        var complete=saga.audit(id);
+        assertTrue(complete.reconciled());
+        assertTrue(complete.obligations().isEmpty());
+        assertEquals(0,complete.expected().reserved());
+        assertEquals(0,complete.expected().paid());
+    }
+
+    
+
+    
+
+    
+
+    
+}
