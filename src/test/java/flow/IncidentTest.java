@@ -42,7 +42,21 @@ class IncidentTest {
         assertEquals(0,complete.expected().paid());
     }
 
-    
+    @Test void repairIsGuardedAndProjectionOnly(){
+        start();step();step();
+        saga.db.update("UPDATE projection SET reserved=99");
+        var incident=saga.audit(id);
+        assertTrue(incident.valid());
+        assertFalse(incident.reconciled());
+        assertThrows(Saga.Conflict.class,()->saga.replay(id,1));
+        assertThrows(Saga.Conflict.class,()->saga.receive(saga.pending().getFirst()));
+        assertEquals(2,saga.replay(id,2));
+        assertTrue(saga.audit(id).reconciled());
+        assertEquals(incident.timeline(),saga.audit(id).timeline());
+        assertEquals(1,saga.pending().size());
+        step();
+        assertEquals(5000,saga.audit(id).expected().paid());
+    }
 
     
 
