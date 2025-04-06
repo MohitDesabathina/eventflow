@@ -58,7 +58,18 @@ class IncidentTest {
         assertEquals(5000,saga.audit(id).expected().paid());
     }
 
-    
+    @Test void forgedFutureOrMissingReceiptBlocksRepair(){
+        start();step();step();
+        var original=saga.pending().getFirst();
+        saga.db.update("UPDATE history SET body=? WHERE idx=2",original.replace("PAID","SHIPPED"));
+        assertFalse(saga.audit(id).valid());
+        assertThrows(Saga.Conflict.class,()->saga.replay(id));
+        assertThrows(Saga.Conflict.class,()->saga.receive(saga.pending().getFirst()));
+        saga.db.update("UPDATE history SET body=? WHERE idx=2",original);
+        saga.db.update("DELETE FROM receipts WHERE event IN (SELECT event FROM history WHERE idx=0)");
+        assertFalse(saga.audit(id).valid());
+        assertThrows(Saga.Conflict.class,()->saga.replay(id));
+    }
 
     
 
