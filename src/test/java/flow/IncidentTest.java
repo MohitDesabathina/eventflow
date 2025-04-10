@@ -71,7 +71,15 @@ class IncidentTest {
         assertThrows(Saga.Conflict.class,()->saga.replay(id));
     }
 
-    
+    @Test void rejectsCoercionAndDuplicateFields(){
+        start();
+        String raw=saga.pending().getFirst();
+        for(String invalid:List.of("4.0","4.9","\"4\"","null","4,\"units\":4","true")){
+            assertThrows(RuntimeException.class,()->Saga.decode(raw.replace("\"units\":4","\"units\":"+invalid)));
+            assertThrows(RuntimeException.class,()->Saga.decodeOrder(
+                    "{\"id\":\""+id+"\",\"fault\":\"NONE\",\"units\":"+invalid+"}"));
+        }
+    }
 
     
 }
