@@ -81,5 +81,12 @@ class IncidentTest {
         }
     }
 
-    
+    @Test void queueBeyondBatch(){
+        for(int i=0;i<61;i++)saga.start(new Saga.Order(UUID.randomUUID(),1,Saga.Fault.NONE));
+        var page=saga.snapshot(50,50,"Online");
+        assertEquals(61L,page.get("pending"));
+        assertEquals(11,((List<?>)page.get("orders")).size());
+        assertEquals(61,((Saga.Stats)page.get("stats")).active());
+        assertThrows(IllegalArgumentException.class,()->saga.snapshot(-1,10,"Online"));
+    }
 }
