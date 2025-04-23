@@ -51,5 +51,35 @@ class PipeBatchTest {
         }
     }
 
-    
+    @Test @EnabledIfSystemProperty(named="full",matches="true")
+    void batchTimingAndLostAcknowledgement()throws Exception {
+        try (var pipe=new Pipe()) {
+            var warm=orders(2);
+            pipe.pump(warm);
+            var old=orders(50);
+            var current=orders(50);
+            long start=System.nanoTime();
+            sequential(pipe,old);
+            long baseline=System.nanoTime()-start;
+            start=System.nanoTime();
+            assertEquals(50,pipe.pump(current));
+            long batched=System.nanoTime()-start;
+            System.out.printf(Locale.ROOT,"Kafka 50 saga transitions sequential=%.3f ms batched=%.3f ms%n",
+                    baseline/1e6,batched/1e6);
+            for (var store:List.of(old,current)) {
+                assertEquals(50,store.db.queryForObject("SELECT count(*) FROM receipts",Integer.class));
+                assertEquals(50,store.pending().size());
+            }
+            // The receipt committed but publication was not acknowledged.
+            String lost=current.pending().getFirst();
+            assertTrue(current.receive(lost));
+            assertEquals(50,pipe.pump(current));
+            assertEquals(50,pipe.pump(current));
+            assertEquals(0,pipe.pump(current));
+            assertEquals(150,current.db.queryForObject("SELECT count(*) FROM receipts",Integer.class));
+            assertEquals(150,current.db.queryForObject("SELECT count(*) FROM history",Integer.class));
+            assertEquals(50,current.db.queryForObject(
+                    "SELECT count(*) FROM projection WHERE state='CANCELLED' AND reserved=0 AND paid=0",Integer.class));
+        }
+    }
 }
