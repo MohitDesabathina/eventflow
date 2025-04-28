@@ -1,0 +1,49 @@
+package flow;
+
+import java.nio.file.*;
+import java.util.*;
+import java.util.concurrent.*;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import static org.junit.jupiter.api.Assertions.*;
+import static flow.Saga.*;
+
+class SagaTest {
+    Saga s;
+    UUID id;
+    @BeforeEach void setup(){
+        id=UUID.randomUUID();
+        s=new Saga(new DriverManagerDataSource("jdbc:h2:mem:"+id+";DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1"));
+    }
+    void drain(){
+        while(!s.pending().isEmpty()){
+            for(String raw:s.pending()){
+                assertTrue(s.receive(raw));
+                assertFalse(s.receive(raw));
+                s.ack(decode(raw).event());
+            }
+        }
+    }
+    @Test void outcomes(){
+        for(var fault:Fault.values()){
+            var order=new Order(UUID.randomUUID(),3,fault);s.start(order);s.start(order);drain();
+            var view=s.db.queryForMap("SELECT * FROM projection WHERE saga=?",order.id());
+            assertEquals(fault==Fault.NONE?"SHIPPED":"CANCELLED",view.get("state"));
+            assertEquals(0,view.get("reserved"));
+            assertEquals(fault==Fault.NONE?3750:0,view.get("paid"));
+            int n=s.events(order.id()).size();
+            assertEquals(n,s.replay(order.id()));
+            assertEquals(n,s.events(order.id()).size());
+            assertTrue(s.pending().isEmpty());
+        }
+    }
+    
+    
+    
+    
+    
+    
+    
+    
+}
