@@ -38,7 +38,11 @@ class SagaTest {
             assertTrue(s.pending().isEmpty());
         }
     }
-    
+    @Test void compensation(){
+        s.start(new Order(id,4,Fault.DISPATCH));drain();
+        assertEquals(List.of(Step.CREATED,Step.RESERVED,Step.PAID,Step.DISPATCH_FAILED,Step.REFUNDED,Step.RELEASED,Step.CANCELLED),
+            s.events(id).stream().map(Event::step).toList());
+    }
     
     
     
