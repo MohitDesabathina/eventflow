@@ -43,7 +43,12 @@ class SagaTest {
         assertEquals(List.of(Step.CREATED,Step.RESERVED,Step.PAID,Step.DISPATCH_FAILED,Step.REFUNDED,Step.RELEASED,Step.CANCELLED),
             s.events(id).stream().map(Event::step).toList());
     }
-    
+    @Test void registry(){
+        record Broken(int version,UUID event){}
+        Registry.verify("orders.v1",Event.class);
+        assertThrows(IllegalArgumentException.class,()->Registry.verify("orders.v1",Broken.class));
+        assertThrows(IllegalArgumentException.class,()->Registry.verify("orders.v2",Event.class));
+    }
     
     
     
