@@ -49,7 +49,13 @@ class SagaTest {
         assertThrows(IllegalArgumentException.class,()->Registry.verify("orders.v1",Broken.class));
         assertThrows(IllegalArgumentException.class,()->Registry.verify("orders.v2",Event.class));
     }
-    
+    @Test void schema(){
+        s.start(new Order(id,2,Fault.PAYMENT));String raw=s.pending().getFirst();
+        for(String bad:List.of("{}",raw.replace("\"version\":1","\"version\":2"),raw+"{}",raw.replaceFirst("\\{","{\"extra\":3,")))
+            assertThrows(RuntimeException.class,()->s.receive(bad));
+        assertThrows(Conflict.class,()->s.start(new Order(id,5,Fault.NONE)));
+        assertEquals(1,s.pending().size());
+    }
     
     
     
