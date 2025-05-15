@@ -56,7 +56,16 @@ class SagaTest {
         assertThrows(Conflict.class,()->s.start(new Order(id,5,Fault.NONE)));
         assertEquals(1,s.pending().size());
     }
-    
+    @Test void concurrent()throws Exception{
+        s.start(new Order(id,1,Fault.NONE));String raw=s.pending().getFirst();
+        try(var pool=Executors.newFixedThreadPool(4)){
+            List<Future<Boolean>> futures=new ArrayList<>();
+            for(int i=0;i<20;i++)futures.add(pool.submit(()->s.receive(raw)));
+            int count=0;for(var f:futures)if(f.get())count++;
+            assertEquals(1,count);
+        }
+        assertEquals(2,s.events(id).size());
+    }
     
     
     
