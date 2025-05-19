@@ -66,7 +66,14 @@ class SagaTest {
         }
         assertEquals(2,s.events(id).size());
     }
-    
+    @Test void rollback(){
+        s.start(new Order(id,1,Fault.NONE));String raw=s.pending().getFirst();
+        s.db.execute("ALTER TABLE history ADD CONSTRAINT injected CHECK(idx=0)");
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class,()->s.receive(raw));
+        assertEquals(0,s.db.queryForObject("SELECT count(*) FROM projection",Integer.class));
+        s.db.execute("ALTER TABLE history DROP CONSTRAINT injected");
+        assertTrue(s.receive(raw));
+    }
     
     
     
