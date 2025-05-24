@@ -74,7 +74,15 @@ class SagaTest {
         s.db.execute("ALTER TABLE history DROP CONSTRAINT injected");
         assertTrue(s.receive(raw));
     }
-    
+    @Test void restart()throws Exception{
+        var path=Files.createTempDirectory(Path.of("target"),"saga").resolve("data").toAbsolutePath();
+        var ds=new DriverManagerDataSource("jdbc:h2:file:"+path+";DATABASE_TO_LOWER=TRUE");
+        s=new Saga(ds);s.start(new Order(id,2,Fault.STOCK));
+        String raw=s.pending().getFirst();s.receive(raw);
+        s=new Saga(ds);
+        assertFalse(s.receive(raw));s.ack(decode(raw).event());
+        drain();assertEquals(3,s.replay(id));
+    }
     
     
 }
