@@ -83,6 +83,12 @@ class SagaTest {
         assertFalse(s.receive(raw));s.ack(decode(raw).event());
         drain();assertEquals(3,s.replay(id));
     }
-    
+    @Test @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="full",matches="true")
+    void kafka()throws Exception{
+        s.start(new Order(id,4,Fault.DISPATCH));
+        try(var pipe=new Pipe()){for(int i=0;i<7;i++)assertEquals(1,pipe.pump(s));}
+        assertTrue(s.pending().isEmpty());
+        assertEquals("CANCELLED",s.list().getFirst().get("state"));
+    }
     
 }
