@@ -90,5 +90,18 @@ class SagaTest {
         assertTrue(s.pending().isEmpty());
         assertEquals("CANCELLED",s.list().getFirst().get("state"));
     }
-    
+    @Test @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="full",matches="true")
+    void bench()throws Exception{
+        for(int i=0;i<200;i++)s.start(new Order(UUID.randomUUID(),3,Fault.DISPATCH));
+        drain();
+        var raw=new ArrayList<String>();raw.add("replay_ns");
+        for(int i=0;i<110;i++){
+            var key=(UUID)s.list().getFirst().get("id");
+            long start=System.nanoTime();
+            assertEquals(7,s.replay(key));
+            long time=System.nanoTime()-start;
+            if(i>=10)raw.add(Long.toString(time));
+        }
+        Files.write(Path.of("target/latency.csv"),raw);
+    }
 }
