@@ -53,7 +53,10 @@ class Api {
         try{pipe.pump(store);status="Online";}catch(Exception e){status="Retrying";}
     }
     @GetMapping("/schema") Map<String,Map<String,String>> schema(){return Registry.schemas;}
-    
+    @GetMapping Map<String,Object> snapshot(@RequestParam(name="offset",defaultValue="0") int offset,
+                                           @RequestParam(name="limit",defaultValue="50") int limit){
+        return store.snapshot(offset,limit,status);
+    }
     
     
     
