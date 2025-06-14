@@ -57,7 +57,7 @@ class Api {
                                            @RequestParam(name="limit",defaultValue="50") int limit){
         return store.snapshot(offset,limit,status);
     }
-    
+    @GetMapping("/{id}/audit") Incident.Report audit(@PathVariable UUID id){return store.audit(id);}
     
     
     
