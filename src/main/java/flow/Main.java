@@ -58,7 +58,7 @@ class Api {
         return store.snapshot(offset,limit,status);
     }
     @GetMapping("/{id}/audit") Incident.Report audit(@PathVariable UUID id){return store.audit(id);}
-    
+    @GetMapping("/{id}") List<Saga.Event> events(@PathVariable UUID id){return store.events(id);}
     
     
     @ExceptionHandler({IllegalArgumentException.class,tools.jackson.core.JacksonException.class})
