@@ -59,7 +59,8 @@ class Api {
     }
     @GetMapping("/{id}/audit") Incident.Report audit(@PathVariable UUID id){return store.audit(id);}
     @GetMapping("/{id}") List<Saga.Event> events(@PathVariable UUID id){return store.events(id);}
-    
+    @PostMapping(headers="X-Lab=local")
+    void start(@RequestBody String body){store.start(Saga.decodeOrder(body));}
     
     @ExceptionHandler({IllegalArgumentException.class,tools.jackson.core.JacksonException.class})
     @ResponseStatus(HttpStatus.BAD_REQUEST) void invalid(){}
