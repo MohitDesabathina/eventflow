@@ -61,7 +61,10 @@ class Api {
     @GetMapping("/{id}") List<Saga.Event> events(@PathVariable UUID id){return store.events(id);}
     @PostMapping(headers="X-Lab=local")
     void start(@RequestBody String body){store.start(Saga.decodeOrder(body));}
-    
+    @PostMapping(value="/{id}/replay",headers="X-Lab=local")
+    Map<String,Integer> replay(@PathVariable UUID id,@RequestParam(name="expectedReceipts",required=false) Integer expected){
+        return Map.of("applied",store.replay(id,expected));
+    }
     @ExceptionHandler({IllegalArgumentException.class,tools.jackson.core.JacksonException.class})
     @ResponseStatus(HttpStatus.BAD_REQUEST) void invalid(){}
     @ExceptionHandler(Saga.Conflict.class) @ResponseStatus(HttpStatus.CONFLICT) void conflict(){}
