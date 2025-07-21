@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>EventFlow · Workflow operations</title>
+ <link rel="stylesheet" href="workflows.css">
+ <script defer src="workflows.js"></script>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand">
+  <svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linejoin="round" aria-hidden="true">
+   <path d="M10 10v11c0 6 4 6 9 6h6m-7-7 7 7-7 6M10 16h8c6 0 7-3 7-9"/>
+   <circle cx="10" cy="7" r="3"/><circle cx="25" cy="6" r="3"/>
+  </svg>EventFlow
+ </div>
+ <div class="group"><strong id="health">Connecting…</strong><button id="theme">Dark mode</button></div>
+</header>
+<div class="intro">
+ <h1>Order workflows</h1>
+ <p>Synthetic orders · Local Kafka · Inventory, payment and dispatch</p>
+ <div id="error" role="alert" class="warning" hidden></div>
+ <div id="offline" role="alert" class="warning" hidden>Live state unavailable. The displayed snapshot may be stale.</div>
+ <div id="uncertain" role="alert" class="warning" hidden></div>
+</div>
+<dl id="stats" class="metrics"></dl>
+<div class="layout">
+ <aside>
+  <section>
+   <h2>New order</h2>
+   <form id="create">
+    <label>Units at $12.50<input required type="number" min="1" max="100" name="units" value="3"></label>
+    <label>Simulated failure<select name="fault">
+     <option value="NONE">None</option><option value="STOCK">Out of stock</option>
+     <option value="PAYMENT">Payment refused</option><option value="DISPATCH">Dispatch failed</option>
+    </select></label>
+    <p id="preview"></p>
+    <button class="primary">Start workflow</button>
+   </form>
+   <p id="notice" role="status"></p>
+   <button id="retry" hidden>Retry same order ID</button>
+  </section>
+  <section>
+   <div class="row"><h2>Recent orders</h2><span class="label" id="found">0</span></div>
+   <label>Search page<input type="search" id="search" placeholder="Order ID or failure"></label>
+   <label>Page status<select id="status">
+    <option value="all">All orders</option><option value="active">Active</option>
+    <option value="cancelled">Cancelled</option><option value="shipped">Shipped</option>
+   </select></label>
+   <div id="orders"></div>
+   <p id="empty"></p>
+   <div class="row" id="pagination"><button id="previous">Previous</button><small id="page"></small><button id="next">Next</button></div>
+  </section>
+ </aside>
+ <article>
+  <section>
+   <div class="row">
+    <h2 id="title">Order history</h2>
+    <div class="group"><button id="pause">Pause updates</button><button id="refresh">Refresh</button></div>
+   </div>
+   <p id="summary">Start a workflow to see the events.</p>
+   <div id="analysis" hidden>
+    <div class="row line">
+     <strong id="verdict"></strong><span class="label" id="state"></span>
+     <button id="export">Export timeline ↓</button>
+    </div>
+    <dl class="metrics" id="position"></dl>
+    <p id="issues" class="warning" hidden></p>
+    <div id="obligations" class="info"></div>
+    <p id="basics">Events are shown in causal order. Select a step to inspect its receipt and projected effects.</p>
+    <ol id="flow"></ol>
+    <div id="detail" aria-live="polite"></div>
+   </div>
+  </section>
+  <section id="recovery">
+   <div class="row"><h2>Projection check</h2><button id="replay" disabled>Rebuild state</button></div>
+   <p>Compare the stored projection with a reconstruction from processed events. Rebuilding never charges or ships again.</p>
+   <div class="scroll" tabindex="0" role="region" aria-label="Stored and reconstructed order states">
+    <table>
+     <thead><tr><th>Source</th><th>Position</th><th>Step</th><th>Reserved</th><th>Captured</th></tr></thead>
+     <tbody id="compare"></tbody>
+    </table>
+   </div>
+   <p id="guard"></p>
+  </section>
+ </article>
+</div>
+<footer>Local simulation · No external orders · No real payments</footer>
+<dialog id="review" aria-labelledby="review-title">
+ <h2 id="review-title">Rebuild this projection?</h2>
+ <p id="scope"></p>
+ <p>Only the derived order state changes. The request stops if the receipt count has changed.</p>
+ <div class="actions"><button id="cancel">Cancel</button><button id="confirm" class="primary">Rebuild</button></div>
+</dialog>
+</main>
+</body>
+</html>
