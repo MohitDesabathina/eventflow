@@ -1,0 +1,9 @@
+# EventFlow
+Local synthetic order orchestration with embedded Kafka and H2 storage. Set JAVA_HOME to Temurin 21.0.13.1+2. setup.bat then run.bat. Open the printed Tomcat loopback address. Ctrl+C stops the app. Use setup.bat offline after restoring .runtime/m.zip and locked entries in .runtime/repo. verify.bat fast runs state and persistence tests. verify.bat full adds embedded broker and performance checks. Run pwsh -File release.ps1 with Edge for packaging. Mac scripts sh setup.sh, sh run.sh, sh verify.sh fast or full are not runtime-verified.
+
+Choose 1–100 units and optionally a failure stage. Dispatch failure should reverse payment before releasing stock. Pick an order and select Rebuild state to reconstruct the view from receipts. No external orders. Lite only. Redis client dependency is present but a Docker and Redis profile is pending. Local machine must be trusted.
+
+POST /api requires X-Lab set to local and JSON with UUID id, units and fault (NONE, STOCK, PAYMENT or DISPATCH). Reuse the same ID and input after a lost response. Conflicting reuse returns 409. GET /api, GET /api/{id} and GET /api/schema expose status, events and schema bindings. POST /api/{id}/replay requires the same custom header.
+
+## Workflow audit and recovery
+Select a workflow and inspect each transition and receipt. GET /api/{id}/audit compares durable history to projected paid and reserved amounts. The rebuild action POST /api/{id}/replay?expectedReceipts=N rejects stale counts and invalid chains. It updates only the projection. Export downloads the selected order timeline.
