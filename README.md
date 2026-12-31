@@ -2,7 +2,11 @@
 
 Explore a Java order saga with embedded Kafka and H2. A failed dispatch triggers a refund and releases the stock reservation. The history lets you follow each step and rebuild a damaged read model.
 
-[Implementation](src/main/java/flow/Saga.java) · [Tests](src/test/java/flow/IncidentTest.java) · [Architecture](ARCHITECTURE.md) · [Benchmark](BENCHMARK.md)
+[Implementation](src/main/java/flow/Saga.java) · [Tests](src/test/java/flow/IncidentTest.java) · [Architecture](ARCHITECTURE.md) · [Benchmark](BENCHMARK.md) · [CI runs](https://github.com/MohitDesabathina/eventflow/actions/workflows/ci.yml)
+
+[Regression test](https://github.com/MohitDesabathina/eventflow/blob/ebe6020a02b4673e353c4e3594b117a53196e7a6/src/test/java/flow/IncidentTest.java#L61) · A missing receipt or one from a future step must block projection repair.
+
+> **Project history.** Published on GitHub in December 2026. The commit history includes reconstructed milestones. [Development notes](STATUS.md) explain the dates and the scope of the tests.
 
 ## Local setup
 
@@ -16,7 +20,3 @@ POST /api requires X-Lab set to local and JSON with UUID id, units and fault (NO
 
 ## Workflow audit and recovery
 Select a workflow and inspect each transition and receipt. GET /api/{id}/audit compares durable history to projected paid and reserved amounts. The rebuild action POST /api/{id}/replay?expectedReceipts=N rejects stale counts and invalid chains. It updates only the projection. Export downloads the selected order timeline.
-
-## Project history
-
-Some Git dates represent reconstructed portfolio milestones and may differ from actual development dates. [Development notes](STATUS.md) record local checks and limitations.

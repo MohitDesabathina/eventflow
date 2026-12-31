@@ -1,4 +1,14 @@
-> **Historical development log.** Checkpoints, pending tasks and artifact paths refer to the local builds described below. Files mentioned here may be absent from this checkout. See the [README](README.md) for usage instructions and notes on reconstructed dates.
+# Development notes
+
+GitHub records December 30, 2026 (UTC) as the creation date of this repository. Earlier commit dates include reconstructed milestones and cannot establish the original development timeline. For example, the [version of SPEC.md recorded on 2025-01-12](https://github.com/MohitDesabathina/eventflow/blob/a2cbcd2186aa3c9bf0fd93c3ccffbdc8605fb451/SPEC.md) contains a reference to 2026-12-29.
+
+Earlier work logs refer to “Agent 2.” The [documentation change](https://github.com/MohitDesabathina/eventflow/commit/04a9a8d19e91d351a24ab634e4eb6ad1a59731ee) preserves the original wording in its diff. That label does not identify the author of individual code changes.
+
+OpenAI Codex assisted with documentation and CI configuration. See the [workflow](.github/workflows/ci.yml) for the checks it runs and [GitHub Actions](https://github.com/MohitDesabathina/eventflow/actions/workflows/ci.yml) for results by commit. The [benchmark notes](BENCHMARK.md) describe the available measurements.
+
+## Historical log
+
+The entries below retain the original build notes. Pending tasks, local paths and packaging results reflect those runs. Some referenced files are outside this repository. Follow the [README](README.md) for current instructions.
 
 # IMPLEMENTING | New app. Approval row inspected. Next implement and test core workflow.
 Corrected ambiguous JUnit Order import. Full Maven test exit 0 8/8 17.944s evidence/workflow2.log. Kafka cleanup warning as in 34. Next launcher.
