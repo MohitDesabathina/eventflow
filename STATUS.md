@@ -1,3 +1,5 @@
+> **Historical development log.** Checkpoints, pending tasks and artifact paths refer to the local builds described below. Files mentioned here may be absent from this checkout. See the [README](README.md) for usage instructions and notes on reconstructed dates.
+
 # IMPLEMENTING | New app. Approval row inspected. Next implement and test core workflow.
 Corrected ambiguous JUnit Order import. Full Maven test exit 0 8/8 17.944s evidence/workflow2.log. Kafka cleanup warning as in 34. Next launcher.
 Offline setup 641 entries and probe.ps1 exit 0 two launches 13.284 and 12.388s. Seven events replayed on both. Inspected both themes. Added registry contract test. Next clean packaging.
