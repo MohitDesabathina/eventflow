@@ -4,7 +4,7 @@ Explore a Java order saga with embedded Kafka and H2. A failed dispatch triggers
 
 [Implementation](src/main/java/flow/Saga.java) · [Tests](src/test/java/flow/IncidentTest.java) · [Architecture](ARCHITECTURE.md) · [Benchmark](BENCHMARK.md) · [CI runs](https://github.com/MohitDesabathina/eventflow/actions/workflows/ci.yml)
 
-[Regression test](https://github.com/MohitDesabathina/eventflow/blob/ebe6020a02b4673e353c4e3594b117a53196e7a6/src/test/java/flow/IncidentTest.java#L61) · A missing receipt or one from a future step must block projection repair.
+[Regression test](https://github.com/MohitDesabathina/eventflow/blob/ebe6020a02b4673e353c4e3594b117a53196e7a6/src/test/java/flow/IncidentTest.java#L61) · Projection repair rejects a forged step in the event history or a missing receipt.
 
 > **Project history.** Published on GitHub in December 2026. The commit history includes reconstructed milestones. [Development notes](STATUS.md) explain the dates and the scope of the tests.
 
