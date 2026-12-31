@@ -89,4 +89,31 @@ class IncidentTest {
         assertEquals(61,((Saga.Stats)page.get("stats")).active());
         assertThrows(IllegalArgumentException.class,()->saga.snapshot(-1,10,"Online"));
     }
+
+    @Test void refundReceiptSurvivesRepairBeforeAcknowledgement() {
+        start();
+        for (int i = 0; i < 4; i++) step();
+        var refund = saga.pending().getFirst();
+        assertTrue(saga.receive(refund));
+        var pending = saga.pending();
+        assertEquals(2, pending.size());
+        saga.db.update("UPDATE projection SET paid=5000");
+        assertFalse(saga.audit(id).reconciled());
+
+        assertEquals(5, saga.replay(id, 5));
+        assertFalse(saga.receive(refund));
+        assertEquals(pending, saga.pending());
+        var repaired = saga.audit(id);
+        assertTrue(repaired.reconciled());
+        assertEquals(0, repaired.expected().paid());
+        assertEquals(4, repaired.expected().reserved());
+        assertEquals(List.of("RELEASE", "CANCEL"), repaired.obligations());
+
+        saga.ack(Saga.decode(refund).event());
+        step();
+        step();
+        assertTrue(saga.pending().isEmpty());
+        assertEquals(7, saga.audit(id).receipts());
+        assertTrue(saga.audit(id).reconciled());
+    }
 }
