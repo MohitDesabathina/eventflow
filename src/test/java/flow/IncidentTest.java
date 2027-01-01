@@ -116,4 +116,27 @@ class IncidentTest {
         assertEquals(7, saga.audit(id).receipts());
         assertTrue(saga.audit(id).reconciled());
     }
+
+    @Test void aReceiptDoesNotAuthorizeDifferentUnits() {
+        start();
+        var raw = saga.pending().getFirst();
+        var event = Saga.decode(raw);
+        assertThrows(Saga.Conflict.class, () -> saga.ack(event.event()));
+        assertTrue(saga.receive(raw));
+        var pending = saga.pending();
+
+        // Keep the event ID and position valid so only the payload differs.
+        var changed = new Saga.Event(event.version(), event.event(), event.order(),
+                event.position(), event.step(), event.units() + 1);
+        var altered = Saga.JSON.writeValueAsString(changed);
+        assertEquals(changed, Saga.decode(altered));
+        assertThrows(Saga.Conflict.class, () -> saga.receive(altered));
+        assertFalse(saga.receive(raw));
+        assertEquals(pending, saga.pending());
+        saga.ack(event.event());
+        var report = saga.audit(id);
+        assertEquals(1, report.receipts());
+        assertEquals(1, report.acknowledged());
+        assertTrue(report.reconciled());
+    }
 }
