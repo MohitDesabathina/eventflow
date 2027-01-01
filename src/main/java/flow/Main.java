@@ -50,7 +50,11 @@ class Api {
     Api(Saga s,Pipe p){store=s;pipe=p;}
     @Scheduled(fixedDelay=300)
     void tick(){
-        try{pipe.pump(store);status="Online";}catch(Exception e){status="Retrying";}
+        try{
+            pipe.pump(store);
+            int held=store.heldCount();
+            status=held==0?"Online":"Online · held events: "+held;
+        }catch(Exception e){status="Retrying";}
     }
     @GetMapping("/schema") Map<String,Map<String,String>> schema(){return Registry.schemas;}
     @GetMapping Map<String,Object> snapshot(@RequestParam(name="offset",defaultValue="0") int offset,
@@ -58,6 +62,8 @@ class Api {
         return store.snapshot(offset,limit,status);
     }
     @GetMapping("/{id}/audit") Incident.Report audit(@PathVariable UUID id){return store.audit(id);}
+    @PostMapping(value="/{id}/resume/{event}",headers="X-Lab=local")
+    void resume(@PathVariable UUID id,@PathVariable UUID event){store.resume(id,event);}
     @GetMapping("/{id}") List<Saga.Event> events(@PathVariable UUID id){return store.events(id);}
     @PostMapping(headers="X-Lab=local")
     void start(@RequestBody String body){store.start(Saga.decodeOrder(body));}

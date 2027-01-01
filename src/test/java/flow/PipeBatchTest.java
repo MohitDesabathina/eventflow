@@ -11,6 +11,72 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PipeBatchTest {
+    @Test void holdsSurviveReopenAndCannotBeBypassedByASuccessor() {
+        var ds = new DriverManagerDataSource(
+                "jdbc:h2:mem:"+UUID.randomUUID()+";DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1");
+        var store = new Saga(ds);
+        var id = UUID.randomUUID();
+        store.start(new Saga.Order(id,3,Saga.Fault.STOCK));
+        var first = store.ready().getFirst();
+        assertTrue(store.receive(first.body()));
+        assertEquals(2,store.pending().size());
+        store.db.update("UPDATE history SET body='{' WHERE event=?",first.id());
+        var healthy = UUID.randomUUID();
+        store.start(new Saga.Order(healthy,2,Saga.Fault.NONE));
+        var batch = Pipe.batch(store);
+        assertEquals(List.of(healthy),batch.stream().map(Saga.Delivery::order).toList());
+        assertEquals(1,store.heldCount());
+        assertEquals(3,store.pending().size());
+
+        var reopened = new Saga(ds);
+        assertEquals(batch,reopened.ready());
+        assertThrows(Saga.Conflict.class,()->reopened.resume(id,first.id()));
+        // Simulate restoration from a verified copy. Resume itself never edits the body.
+        reopened.db.update("UPDATE history SET body=? WHERE event=?",first.body(),first.id());
+        assertThrows(Saga.Conflict.class,()->reopened.resume(healthy,first.id()));
+        reopened.resume(id,first.id());
+        assertEquals(first,reopened.ready().getFirst());
+        assertFalse(reopened.receive(first.body()));
+        reopened.ack(first.id());
+        assertEquals(1,reopened.ready().getFirst().position());
+        assertEquals(0,reopened.heldCount());
+    }
+
+    @Test void invalidPageDoesNotStarveLaterOrders() {
+        var store = orders(51);
+        var first = store.ready().getFirst();
+        store.db.update("UPDATE history SET body='{}' WHERE seq<=50");
+        assertTrue(Pipe.batch(store).isEmpty());
+        assertEquals(50,store.heldCount());
+        var next = Pipe.batch(store);
+        assertEquals(1,next.size());
+        assertNotEquals(first.order(),next.getFirst().order());
+        assertTrue(store.receive(next.getFirst().body()));
+        store.ack(next.getFirst().id());
+        assertEquals(1,store.ready().getFirst().position());
+    }
+
+    @Test @EnabledIfSystemProperty(named="full",matches="true")
+    void conflictingOrderDoesNotStopOtherKafkaDeliveries() throws Exception {
+        var store = orders(2);
+        var bad = store.ready().getFirst();
+        var good = store.ready().getLast();
+        var event = Saga.decode(bad.body());
+        var changed = new Saga.Event(event.version(), event.event(), event.order(),
+                event.position(), event.step(), event.units()+1);
+        store.db.update("UPDATE history SET body=? WHERE event=?",Saga.JSON.writeValueAsString(changed),bad.id());
+        try(var pipe=new Pipe()){
+            assertEquals(1,pipe.pump(store));
+            assertEquals(1,store.heldCount());
+            assertEquals(0,store.audit(bad.order()).receipts());
+            assertEquals(1,pipe.pump(store));
+            assertEquals(1,pipe.pump(store));
+            assertEquals(0,pipe.pump(store));
+            assertEquals(3,store.audit(good.order()).acknowledged());
+            assertEquals(List.of(changed),store.pending().stream().map(Saga::decode).toList());
+        }
+    }
+
     private static Saga orders(int count) {
         var s = new Saga(new DriverManagerDataSource(
                 "jdbc:h2:mem:"+UUID.randomUUID()+";DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1"));

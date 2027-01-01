@@ -64,6 +64,8 @@ final class Saga {
                 saga uuid references orders(id),idx int not null, body varchar not null,
                 acknowledged boolean default false,unique(saga,idx));
             CREATE TABLE IF NOT EXISTS receipts(event uuid primary key references history(event),done timestamp default current_timestamp);
+            CREATE TABLE IF NOT EXISTS delivery_hold(
+                event uuid primary key references history(event),reason varchar not null);
             CREATE TABLE IF NOT EXISTS projection(saga uuid primary key references orders(id),
                 idx int not null,state varchar not null,reserved int not null,paid int not null);
             CREATE INDEX IF NOT EXISTS queue_by_seq ON history(acknowledged,seq);
@@ -126,6 +128,37 @@ final class Saga {
     List<String> pending(){
         return db.queryForList("SELECT body FROM history WHERE acknowledged=false ORDER BY seq LIMIT 50",String.class);
     }
+    record Delivery(UUID id, UUID order, int position, String body) {}
+
+    // Pick only the oldest unacknowledged step per order. A committed receipt
+    // can coexist with its pending successor after an interrupted acknowledgment.
+    List<Delivery> ready(){
+        return db.query("""
+            SELECT h.event,h.saga,h.idx,h.body FROM history h
+            WHERE h.acknowledged=false
+              AND NOT EXISTS (SELECT 1 FROM delivery_hold d WHERE d.event=h.event)
+              AND NOT EXISTS (SELECT 1 FROM history p
+                  WHERE p.saga=h.saga AND p.acknowledged=false AND p.idx<h.idx)
+            ORDER BY h.seq LIMIT 50
+            """,(r,i)->new Delivery(r.getObject(1,UUID.class),r.getObject(2,UUID.class),
+                                    r.getInt(3),r.getString(4)));
+    }
+    void hold(UUID event,String reason){
+        db.update("MERGE INTO delivery_hold(event,reason) KEY(event) VALUES(?,?)",event,reason);
+    }
+    int heldCount(){
+        return db.queryForObject("SELECT count(*) FROM delivery_hold",Integer.class);
+    }
+    synchronized void resume(UUID order,UUID event){
+        tx.executeWithoutResult(s->{
+            // A retry may release the hold, never edit history or skip a step.
+            if(!Incident.inspect(db,order).reconciled() ||
+                db.update("""
+                    DELETE FROM delivery_hold WHERE event=? AND EXISTS
+                    (SELECT 1 FROM history WHERE event=? AND saga=? AND acknowledged=false)
+                    """,event,event,order)!=1)throw new Conflict();
+        });
+    }
     synchronized void ack(UUID event){
         if(db.update("UPDATE history SET acknowledged=true WHERE event=? AND EXISTS(SELECT 1 FROM receipts WHERE event=?)",event,event)!=1)
             throw new Conflict();
@@ -172,7 +205,12 @@ final class Saga {
                          (SELECT count(*) FROM history WHERE acknowledged=true)
                   """,(r,i)->new Stats(r.getLong(1),r.getLong(1)-r.getLong(2)-r.getLong(3),
                          r.getLong(2),r.getLong(3),r.getLong(4),r.getLong(5),r.getLong(6),r.getLong(4)-r.getLong(6)));
-            return Map.of("orders",page(offset,limit),"broker",broker,"stats",counts,"pending",counts.pending());
+            var held=db.queryForList("""
+                SELECT h.saga,h.event,h.idx,d.reason FROM delivery_hold d JOIN history h ON h.event=d.event
+                ORDER BY h.seq LIMIT 50
+                """);
+            return Map.of("orders",page(offset,limit),"broker",broker,"stats",counts,"pending",counts.pending(),
+                          "held",held,"heldCount",heldCount());
         });
     }
     List<Event> events(UUID id){

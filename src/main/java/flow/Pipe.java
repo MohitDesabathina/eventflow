@@ -35,16 +35,36 @@ final class Pipe implements AutoCloseable {
         return true;
     }
 
+    static List<Saga.Delivery> batch(Saga store) {
+        var rows = new ArrayList<Saga.Delivery>();
+        for (var row : store.ready()) {
+            Saga.Event event;
+            try {
+                event = Saga.decode(row.body());
+            } catch (IllegalArgumentException | tools.jackson.core.JacksonException invalid) {
+                store.hold(row.id(),"INVALID_BODY");
+                continue;
+            }
+            // Never trust the payload to identify the order to isolate.
+            if (!event.event().equals(row.id()) || !event.order().equals(row.order())
+                    || event.position()!=row.position()) {
+                store.hold(row.id(),"IDENTITY_MISMATCH");
+                continue;
+            }
+            rows.add(row);
+        }
+        return rows;
+    }
+
     synchronized int pump(Saga store) throws Exception {
-        var rows = store.pending(); // bounded by the outbox query
+        var rows = batch(store);
         if (rows.isEmpty()) return 0;
-        var events = rows.stream().map(Saga::decode).toList();
         var sends = new ArrayList<Future<RecordMetadata>>(rows.size());
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
         for (int i=0; i<rows.size(); i++) {
             if (System.nanoTime()-deadline>=0) throw new TimeoutException("Publish timeout");
-            String key = events.get(i).order().toString();
-            sends.add(producer.send(new ProducerRecord<>(TOPIC,partition.partition(),key,rows.get(i))));
+            var row = rows.get(i);
+            sends.add(producer.send(new ProducerRecord<>(TOPIC,partition.partition(),row.order().toString(),row.body())));
         }
         long previous = -1;
         long[] offsets = new long[rows.size()];
@@ -58,22 +78,30 @@ final class Pipe implements AutoCloseable {
         reader.seek(partition,offsets[0]);
         long remaining = TimeUnit.SECONDS.toNanos(5);
         int next = 0;
+        int acknowledged = 0;
         while (next<rows.size()) {
             if (remaining<=0) throw new TimeoutException("Broker receipt timeout");
             long t = System.nanoTime();
             var polled = reader.poll(Duration.ofNanos(Math.min(remaining,TimeUnit.MILLISECONDS.toNanos(500))));
             remaining -= System.nanoTime()-t;
             for (var record : polled.records(partition)) {
-                var event = events.get(next);
-                if (!matches(record,offsets[next],event,rows.get(next))) continue;
+                var row = rows.get(next);
+                if (!matches(record,offsets[next],Saga.decode(row.body()),row.body())) continue;
                 // If receive committed before ack failed, receipt deduplication
                 // makes redelivery safe. Never acknowledge an unverified suffix.
-                store.receive(record.value());
-                store.ack(event.event());
+                try {
+                    store.receive(record.value());
+                    store.ack(row.id());
+                    acknowledged++;
+                } catch (Saga.Conflict conflict) {
+                    // A bad transition belongs to this order. Transport and
+                    // database failures still abort the batch for a later retry.
+                    store.hold(row.id(),"STATE_CONFLICT");
+                }
                 if (++next==rows.size()) break;
             }
         }
-        return next;
+        return acknowledged;
     }
     public synchronized void close(){
         try{reader.close();}finally{try{producer.close();}finally{broker.destroy();}}
