@@ -12,6 +12,14 @@ Explore a Java order saga with embedded Kafka and H2. A failed dispatch triggers
 
 Set JAVA_HOME to Temurin 21.0.13.1+2. setup.bat then run.bat. Open the printed Tomcat loopback address. Ctrl+C stops the app. Use setup.bat offline after restoring .runtime/m.zip and locked entries in .runtime/repo. verify.bat fast runs state and persistence tests. verify.bat full adds embedded broker and performance checks. Run pwsh -File release.ps1 with Edge for packaging. Mac scripts sh setup.sh, sh run.sh, sh verify.sh fast or full are not runtime-verified.
 
+## Try it and share feedback
+
+Create a four-unit order with a dispatch failure. Wait for cancellation, then open its timeline. The refund should precede the stock release. Rebuild the order view and compare it with the original. Paid and reserved amounts should both finish at zero, with no extra refund.
+
+[Report what happened](https://github.com/MohitDesabathina/eventflow/issues/new?template=feedback.yml) if a step was confusing or the result differed. Use synthetic data only. Reports are public.
+
+[Weekly checks](https://github.com/MohitDesabathina/eventflow/actions/workflows/ci.yml?query=event%3Aschedule) are scheduled to run the full Maven test suite every Tuesday at 09:43 UTC. [Recent test runs](https://github.com/MohitDesabathina/eventflow/actions/workflows/ci.yml) include pushes and pull requests.
+
 ## Simulate an order
 
 Choose 1–100 units and optionally a failure stage. Dispatch failure should reverse payment before releasing stock. Pick an order and select Rebuild state to reconstruct the view from receipts. No external orders. Lite only. Redis client dependency is present but a Docker and Redis profile is pending. Local machine must be trusted.

@@ -1,0 +1,42 @@
+name: EventFlow feedback
+description: Report a local test result, setup problem or confusing step.
+title: "[EventFlow] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report will be public. Use synthetic examples only. Omit credentials, private logs, employer information and personal data.
+  - type: dropdown
+    id: area
+    attributes:
+      label: What did you try?
+      options:
+        - Recovering from dispatch failure
+        - Installation or startup
+        - Replay or receipt handling
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment and revision
+      description: Include the OS, Java version and commit ID if available.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the order size, failure stage and when you rebuilt the view.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect and what happened?
+      description: Compare the timeline and final paid and reserved amounts.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What would make the next attempt easier?
